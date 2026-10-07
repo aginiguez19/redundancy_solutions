@@ -2,7 +2,13 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
+# Load data
 
+data.list = readRDS(file = "/Users/aginigue/Desktop/simulation_resultsR2.rds")
+perf.df = do.call(rbind, data.list)
+row.names(perf.df) = NULL
+colnames(perf.df)
+View(perf.df)
 
 # perf.df %>% 
 #   filter(condition == 19 & lvl.redun == 0.9) %>% 
@@ -16,8 +22,9 @@ library(ggplot2)
 #   pivot_longer(all_of(metric.cols), names_to = "measure", values_to = "value")
 
 
-metric.cols = c("correlation", "wd.bias", "apl.bias", "strgth.bias",
-                "expctinflu.bias", "closeness.bias", "betweenness.bias", "RMSE")
+metric.cols = c("wd.abs.bias", "wd.bias", "apl.abs.bias", "apl.bias",
+                "strgth.abs.bias", "strgth.bias","expctinflu.abs.bias", "expctinflu.bias",
+                "closeness.abs.bias","closeness.bias", "betweenness.abs.bias", "betweenness.bias")
 
 truth.labels = c(
   redundant = "Common Factor Generating Model",
@@ -176,11 +183,15 @@ plot.measure = function(m, sig, row.var = "p", col.var = "lvl.redun") {
 # Three figures for one measure (one per sigma.type):
 
 for (sig in c("redundant", "composite", "pseudo")) {
-  png(filename = sprintf("strength_%s_sparsityV8.png", sig),
+  png(filename = sprintf("expctinflubias_%s_rounded_20261005.png", sig),
       width = 12, height = 8, res = 300, units = "in")
-  print(plot.measure("strgth.bias", sig))
+  print(plot.measure("expctinflu.bias", sig))
   dev.off()
 }
+
+getwd()
+setwd("/Users/aginigue/Library/CloudStorage/Box-Box/Solutions_P2/Figures")
+
 
 
 

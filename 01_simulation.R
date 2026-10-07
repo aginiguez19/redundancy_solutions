@@ -177,6 +177,8 @@ for (c in 1:ncond) {
           file = "/Users/aginigue/Desktop/simulation_resultsR2.rds")
   saveRDS(object = matrices,
           file = "/Users/aginigue/Desktop/simulation_matricesR2.rds")
+  saveRdS(object = edge.list,
+          file = "/Users/aginigue/Desktop/simulation_edgesR2.rds")
 }
 
 perf.df = do.call(rbind, perf.list) # call rbind and connect perf.list together 
