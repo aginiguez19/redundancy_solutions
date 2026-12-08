@@ -18,12 +18,6 @@ cor2pcor <- function(mat){
 
 # Generating Functions ----------------------------------------------------
 
-## For testing only ##
-# mat = lat.mat 
-# prop = .3
-# max.iter = 100
-
-
 
 # Get latent correlation matrix
 cor.gen = function(nvar = NULL,
@@ -118,66 +112,6 @@ cor.gen = function(nvar = NULL,
 }
 
 
-# Get sparse precision matrix
-# sparse.prec.mat.sim2 = function(mat, prop = .3, tol = 1e-1, max.iter = 10000){
-#   
-#   p = nrow(mat)
-#   
-#   fail.count = 0
-#   prec.mat.full = solve(mat)
-#   
-#   
-#   idx.lower = which(lower.tri(prec.mat.full)) # Get indices of lower triangle
-#   idx.pair = (p - 2) * p + p # the target and clone index
-#   idx.target = (1:(p-2)-1)*p + (p-1) # target's index
-#   idx.clone = (1:(p-2)-1) * p + p # clone index
-#   
-#   idx.pool = setdiff(idx.lower, c(idx.pair,idx.clone)) # elements that are not the pair and clone's index
-#   
-#   p.zero = floor(prop * length(idx.lower)) # Number of 0s
-#   p.zero = min(p.zero, length(idx.pool)) # safeguard if sparsity is set extremely high
-#   
-#   
-#   
-#   for (i in 1:max.iter) {
-#     prec.mat = prec.mat.full
-#     idx.zero = sample(idx.pool, p.zero) # Sample from indices that should be 0
-#     prec.mat[idx.zero] = 0 # Change the sampled indices to 0
-#     
-#     prec.mat[idx.clone] = prec.mat[idx.target] # Match clone and target
-#     
-#     prec.mat[upper.tri(prec.mat)] = t(prec.mat)[upper.tri(prec.mat)] # Make upper triangle the same
-#     
-#     # p = nrow(prec.mat)
-#     # prec.mat[p, 1:(p-1)-1] = prec.mat[p-1,1:(p-1)-1]
-#     # prec.mat[1:(p-1)-1, p] = prec.mat[1:(p-1)-1, p-1]
-#     
-#     # Preserve pattern of 0s 
-#     
-#     idx.zero.restore = which(prec.mat == 0 & lower.tri(prec.mat))
-#     
-#     # Check for PSDness
-#     E = eigen(x = prec.mat, symmetric = TRUE)
-#     vals = E$values
-#     vals[vals < 0] = tol
-#     psd = E$vectors %*% (diag(vals, p, p)) %*% t(E$vectors)
-#     
-#     psd[idx.zero.restore] = 0 # Change the sampled indices to 0 
-#     psd[upper.tri(psd)] = t(psd)[upper.tri(psd)] # Make upper triangle the same
-#     
-#     
-#     if(min(eigen(psd)$values) > 1e-8 && psd[p, p-1] != 0){
-#       message("Found correct PSD matrix after ", fail.count, " failed attempt(s)")
-#       return(psd)
-#     }
-#     
-#     fail.count = fail.count + 1
-#     
-#   }
-#   message("No valid matrix found after ", max.iter, " iterations")
-#   return(NULL)
-#   
-# }
 
 
 
@@ -236,36 +170,7 @@ write.cfa <- function(p, cloneloading) {
   return(cfa.mod)
 }
 
-# cfamod <- write.cfa(p = p, cloneloading = lvl.redun)
-# fitcfa <- cfa(model = cfamod, sample.cov = redundant.sigma, sample.nobs = 100000, std.lv = TRUE)
-# true.R <- lavInspect(fitcfa, "cov.lv")
-# true.net <- cor2pcor(true.R)
 
-# cfamod = write.cfa(p = 10, cloneloading = 0.9)
-# 
-# fitcfa <- cfa(model = cfamod, sample.cov = redundant.sigma, sample.nobs = 100000, std.lv = TRUE)
-# true.R <- lavInspect(fitcfa, "cov.lv")
-# true.net = cor2pcor(true.R)
-# 
-# apply.lnm(sigma = redundant.sigma, p = 10, nobs = 10000)
-
-# Get sparse precision matrix then convert back into correlation matrix
-# sigma.sparse.sim2 = function(mat){
-#   prec.mat = sparse.prec.mat.sim2(mat = mat,
-#                              prop = sparsity)
-#   
-#   # Take "prec.mat" and turn back into a sparse latent correlation matrix
-#   sigma.corr = cov2cor(solve(prec.mat))
-#   colnames(sigma.corr) = colnames(prec.mat) = c(paste0("p",
-#                                                        1:(p -1)),
-#                                                 "target",
-#                                                 "clone")
-#   rownames(sigma.corr) = rownames(prec.mat) = c(paste0("p", 1:(p -1)),
-#                                                 "target",
-#                                                 "clone")
-#   return(list(sigma.corr = sigma.corr,
-#               prec.mat = prec.mat))
-# }
 
 
 
@@ -521,7 +426,7 @@ pcor.to.igraph = function(mat) {
 
 apply.removal = function(sigma, p) {
   solution =  round(cor2pcor(sigma[1:p, 1:p]), 2)
-  solution[solution < 0.05] = 0
+  solution[abs(solution) < 0.05] = 0
   return(solution)
 
 }
@@ -530,7 +435,7 @@ apply.composite = function(sigma, p) {
   I = diag(x = 1, nrow = p, ncol = p + 1)
   I[p, p + 1] = 1
   solution = round(cor2pcor(cov2cor(I %*% sigma %*% t(I))), 2)
-  solution[solution < 0.05] = 0
+  solution[abs(solution) < 0.05] = 0
   return(solution)
 }
 
@@ -541,7 +446,7 @@ apply.lnm = function(sigma, p, nobs = 10000) {
              omega_zeta = "full", identification = "variance") |>
     runmodel()
   solution = round(getmatrix(mod, "omega_zeta"), 2)
-  solution[solution < 0.05] = 0
+  solution[abs(solution) < 0.05] = 0
   return(solution)
 }
 
