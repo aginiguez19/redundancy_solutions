@@ -15,14 +15,6 @@ source(file = "02_functions.R")
 
 # Conditions:
 
-# Test:
-# p = 5
-# sparsity = .3
-# lat.cor = .5
-# lvl.redun = .9
-
-
-
 
 conditions = expand.grid(
   p = c(10, 20),
@@ -34,7 +26,7 @@ conditions = expand.grid(
 
 
 ncond = nrow(conditions)
-n.iter = 50
+n.iter = 250
 
 
 solutions = list(
@@ -66,7 +58,6 @@ for (c in 1:ncond) {
       
   
     # Generate
-    
     latent.mat = cor.gen(nvar = p, mn.cor = lat.cor) # Start by generating a latent pXp correlation matrix
     sparse.latent.mat = sparse.lat(mat = latent.mat)$lat.mat # Then make the precision matrix sparse, now we can use 
 
@@ -76,21 +67,21 @@ for (c in 1:ncond) {
     redundant.sigma = sigma.gen(mat = sparse.latent.mat, peripheral.loadings = .9, clone.loading = lvl.redun)
     
     # True
-    
     cfamod = write.cfa(p = p, cloneloading = lvl.redun)
     fitcfa = cfa(model = cfamod, sample.cov = redundant.sigma, sample.nobs = 100000, std.lv = TRUE)
     true.R = lavInspect(fitcfa, "cov.lv")
     omega.latent = round(cor2pcor(true.R), 2)
-    omega.latent[omega.latent < 0.05] = 0
+    omega.latent[abs(omega.latent) < 0.05] = 0
+
     
     composite.sigma = composite.gen(mat = sparse.latent.mat,
-                                     clone.loading       = lvl.redun,
+                                     clone.loading = lvl.redun,
                                      peripheral.loadings = .9)
     
     I.mat = diag(x = 1, nrow = p, ncol = p + 1)
     I.mat[p, p + 1] = 1
     omega.composite = round(cor2pcor(cov2cor(I.mat %*% composite.sigma %*% t(I.mat))), 2)
-    omega.composite[omega.composite < 0.05] = 0
+    omega.composite[abs(omega.composite) < 0.05] = 0
     
     # Get (p+1) X (p+1) pseudo-redundancy sigma 
     pseudo.sigma = donothing.gen(mat = sparse.latent.mat)
@@ -98,7 +89,7 @@ for (c in 1:ncond) {
     # True
     
     omega.pseudo = round(cor2pcor(pseudo.sigma), 2)
-    omega.pseudo[omega.pseudo < 0.05] = 0
+    omega.pseudo[abs(omega.pseudo) < 0.05] = 0
     
     
     mats = list(
@@ -174,11 +165,11 @@ for (c in 1:ncond) {
   }
   
   saveRDS(object = perf.list, 
-          file = "/Users/aginigue/Desktop/simulation_resultsR2.rds")
+          file = "/Users/aginigue/Desktop/simulation_resultsR3.rds")
   saveRDS(object = matrices,
-          file = "/Users/aginigue/Desktop/simulation_matricesR2.rds")
-  saveRdS(object = edge.list,
-          file = "/Users/aginigue/Desktop/simulation_edgesR2.rds")
+          file = "/Users/aginigue/Desktop/simulation_matricesR3.rds")
+  saveRDS(object = edge.list,
+          file = "/Users/aginigue/Desktop/simulation_edgesR3.rds")
 }
 
 perf.df = do.call(rbind, perf.list) # call rbind and connect perf.list together 
@@ -219,3 +210,14 @@ xfun::session_info()
 # 
 # mean(ratios)
 # ratios
+
+
+
+
+
+
+
+
+
+
+
